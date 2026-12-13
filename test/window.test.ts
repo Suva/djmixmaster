@@ -2163,14 +2163,16 @@ test('a layer with a motion blur smears along the way it moves, and stays smeare
 
 test('a motion blur is exported as the view shows it', { skip }, async () => {
   const file = join(work, 'Exported blur.djmtemplate');
-  // The bar of the test before, sliding across at 60% of the picture a second, always blurred.
+  // The bar of the test before, sliding across at 60% of the picture a second, always blurred. It is gone after
+  // half a second, as only the start is looked at: without a graphics card, as on GitHub's Windows machine, each
+  // blurred frame of this size takes half a second or more to draw, and the shortest mix has 300.
   await writeFile(file, JSON.stringify({
     format: 3,
     name: 'Exported blur',
     fields: [],
     layers: [
       { type: 'solid', params: { colour: '#000000' } },
-      { type: 'shape', params: { width: 10, height: 30, colour1: '#ffffff', colour5: '', x: '20 + (time * 60) % 60', motionBlur: 1 } },
+      { type: 'shape', params: { width: 10, height: 30, colour1: '#ffffff', colour5: '', x: '20 + (time * 60) % 60', motionBlur: 1, until: 9.5 } },
     ],
   }));
   const folder = join(work, 'blurred');
@@ -2196,7 +2198,7 @@ test('a motion blur is exported as the view shows it', { skip }, async () => {
   assert.match(status, /^Exported 1 mix\./, status);
   const [exported] = await readdir(folder);
   const video = join(folder, exported);
-  // Across the middle of a frame half a second in, and of the first: the first has no frame before it, and is sharp.
+  // Across the middle of a frame 0.3 seconds in, and of the first: the first has no frame before it, and is sharp.
   // Two rows, as the picture's colour is stored for pairs of them; the first is read.
   const row = (seconds: number) => {
     const rows = execFileSync(ffmpeg(), ['-v', 'error', '-ss', String(seconds), '-i', video, '-frames:v', '1', '-vf', 'crop=iw:2:0:ih/2', '-f', 'rawvideo', '-pix_fmt', 'gray', '-']);
@@ -2205,9 +2207,9 @@ test('a motion blur is exported as the view shows it', { skip }, async () => {
   const grey = (seconds: number) => row(seconds).filter((v) => v > 30 && v < 225).length;
   const width = row(0).length;
   const expected = 0.03 * width;
-  const [first, later] = [grey(0), grey(0.5)];
+  const [first, later] = [grey(0), grey(0.3)];
   assert.ok(first <= 8, `the first frame sharp: ${first} grey pixels`);
-  assert.ok(later > expected * 0.8 && later < expected * 2.5, `smeared half a second in: ${later} grey pixels of ${width}, about ${2 * expected} expected`);
+  assert.ok(later > expected * 0.8 && later < expected * 2.5, `smeared 0.3 seconds in: ${later} grey pixels of ${width}, about ${2 * expected} expected`);
 });
 
 test('an effect in a group replaces the group\'s layers, rather than leaving them showing through', { skip }, async () => {
