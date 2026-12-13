@@ -8,7 +8,7 @@ import { encode, ffmpeg } from '../src/audio-io.ts';
 import { checkup, type Examined } from '../src/checkup.ts';
 import { RecordingExaminer } from '../src/diagnostics.ts';
 import { DEFAULT_LEVEL_OPTIONS } from '../src/gain-curve.ts';
-import { findGaps, soundBetween } from '../src/gaps.ts';
+import { findGaps, soundBetween, withoutSilentEnds } from '../src/gaps.ts';
 import { Limiter } from '../src/limiter.ts';
 import { LowShelf } from '../src/shelf.ts';
 import { isNewer } from '../src/version.ts';
@@ -114,6 +114,28 @@ test('gaps are the long silences, not the pauses inside the music', () => {
   assert.deepEqual(gaps, [[0, 8], [200, 220], [590, 600]]);
   const sets = soundBetween(findGaps(blocks), { start: 0, end: blocks.length });
   assert.deepEqual(sets.map((set) => [Math.round(set.start / second), Math.round(set.end / second)]), [[8, 200], [220, 590]]);
+});
+
+test('the silent ends of a recording are found through line noise, and music is not taken for one', () => {
+  const second = 10;
+  /** Ten minutes of music at about -11 LUFS, with these stretches [from, to, energy] in place of it. */
+  const ends = (...stretches: [number, number, number][]) => {
+    const blocks = new Float64Array(600 * second).fill(0.1);
+    for (const [from, to, energy] of stretches) blocks.fill(energy, from * second, to * second);
+    const { start, end } = withoutSilentEnds(blocks);
+    return [Math.round(start / second), Math.round(end / second)];
+  };
+  const noise = 1e-6; // an open line, at about -61 LUFS
+  assert.deepEqual(ends(), [0, 600], 'music from end to end');
+  assert.deepEqual(ends([0, 60, noise], [580, 600, noise]), [60, 580], 'line noise at both ends');
+  assert.deepEqual(ends([0, 60, noise], [200, 212, noise]), [60, 600], 'silence between two sets stays');
+  assert.deepEqual(ends([2, 60, noise], [540, 596, noise]), [60, 540], 'a click at the very start and end');
+  assert.deepEqual(ends([0, 20, noise], [25, 60, noise]), [60, 600], 'a cable plugged in during the silence');
+  assert.deepEqual(ends([0, 5, noise], [20, 24, noise]), [5, 600], 'a spoken intro, and the pause after it');
+  assert.deepEqual(ends([576, 580, noise], [595, 600, noise]), [0, 595], 'a last word after the music');
+  assert.deepEqual(ends([0, 60, 1e-3]), [0, 600], 'a quiet opening, 20 dB down');
+  assert.deepEqual(ends([0, 2, noise]), [0, 600], 'a moment of silence');
+  assert.deepEqual(ends([0, 600, noise]), [0, 600], 'nothing but noise');
 });
 
 test('a hand adjustment to the bass moves the bass curve and leaves the gain alone', () => {

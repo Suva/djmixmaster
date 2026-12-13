@@ -341,6 +341,39 @@ test('Split at gaps cuts a night into its sets', { skip }, async () => {
   assert.match(seen.label, /Export all 2/);
 });
 
+test('silence at the ends is trimmed the first time a recording is opened, and can be had back', { skip }, async () => {
+  // As a recorder left running leaves it: the noise of an open line, not digital silence.
+  const padded = join(work, 'Left running.wav');
+  execFileSync(ffmpeg(), [
+    '-v', 'error', '-y', '-i', mix,
+    '-f', 'lavfi', '-t', '40', '-i', 'anoisesrc=r=44100:a=0.001', '-f', 'lavfi', '-t', '20', '-i', 'anoisesrc=r=44100:a=0.001',
+    '-filter_complex', '[1:a]aformat=channel_layouts=stereo[a];[2:a]aformat=channel_layouts=stereo[b];[a][0:a][b]concat=n=3:v=0:a=1',
+    '-c:a', 'pcm_s16le', padded,
+  ]);
+  const data = await fresh();
+  const seen = await runApp({ recording: padded, data }, async (page) => {
+    const trimmed = page.region();
+    const said = page.text('export-status');
+    page.click('undo');
+    const undone = page.region();
+    page.click('redo');
+    const redone = page.region();
+    page.click('undo');
+    await page.saved();
+    return { trimmed, said, undone, redone };
+  });
+  const seconds = (time: string) => time.split(':').reduce((total, part) => total * 60 + Number(part), 0);
+  // Half a second is left before the music and a second and a half after it.
+  assert.ok(Math.abs(seconds(seen.trimmed.start) - 39.5) <= 0.3, `starts at ${seen.trimmed.start}`);
+  assert.ok(Math.abs(seconds(seen.trimmed.end) - (40 + MIX_SECONDS + 1.5)) <= 0.3, `ends at ${seen.trimmed.end}`);
+  assert.match(seen.said, /^Trimmed silence: 0:00:(39|40) from the start and 0:00:(18|19) from the end\./);
+  assert.equal(seen.undone.length, '0:10:00', 'the whole recording again');
+  assert.deepEqual(seen.redone, seen.trimmed);
+  // Opened again, it is as it was left, not trimmed anew.
+  const back = await runApp({ recording: padded, data }, (page) => page.region());
+  assert.equal(back.length, '0:10:00');
+});
+
 test('work is remembered, and the last recording comes back by itself', { skip }, async () => {
   const data = await fresh();
   await runApp({ recording: mix, data }, async (page) => {

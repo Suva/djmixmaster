@@ -4,7 +4,7 @@ import { RecordView } from './record-view.ts';
 import { DEFAULT_LEVEL_OPTIONS, type Adjustment, type LevelOptions } from '../../gain-curve.ts';
 import { isLossy, LOSSY_HEADROOM_DB, type EncodeOptions } from '../../encode-options.ts';
 import { fadeGain } from '../../fade.ts';
-import { findGaps, soundBetween } from '../../gaps.ts';
+import { findGaps, soundBetween, withoutSilentEnds } from '../../gaps.ts';
 import { level } from '../../level.ts';
 import { HOP_SECONDS, integratedLoudness } from '../../loudness.ts';
 import { checkup, type Checkup } from '../../checkup.ts';
@@ -1053,6 +1053,25 @@ function piecesBetweenGaps(m: Mix): Region[] | null {
   if (pieces.length === 0) return null;
   const unchanged = pieces.length === 1 && pieces[0].start === edges(m).start && pieces[0].end === edges(m).end;
   return unchanged ? null : pieces;
+}
+
+/**
+ * Takes the silence off the ends of a newly opened recording's only mix, and
+ * says so; null if there is none, or too little else. The recording keeps it.
+ */
+function trimSilentEnds(m: Mix): string | null {
+  const total = recording!.measured.blocks.length;
+  const music = withoutSilentEnds(recording!.measured.blocks);
+  if (music.end - music.start < MIN_REGION_BLOCKS) return null;
+  const start = Math.max(0, music.start - LEAD_IN_BLOCKS);
+  const end = Math.min(total, music.end + TAIL_BLOCKS);
+  const trimmed = [
+    ...(start > 0 ? [`${clock(start * HOP_SECONDS)} from the start`] : []),
+    ...(end < total ? [`${clock((total - end) * HOP_SECONDS)} from the end`] : []),
+  ];
+  if (trimmed.length === 0) return null;
+  setEdges(m, start, end);
+  return `Trimmed silence: ${trimmed.join(' and ')}. ${COMMAND}Z brings it back.`;
 }
 
 /** Replaces the selected mix by one mix per region, all with its settings. The first keeps its name. */
@@ -2713,11 +2732,17 @@ async function open(files: string[]) {
     player.setChannels(channelMix());
     showCheckup();
     $<HTMLInputElement>('picture-delay').value = String(pictureDelayMs);
-    select(mixes[restored.selected]);
     undoSteps = [];
     redoSteps = [];
+    mix = mixes[restored.selected];
+    rta.reset();
     settled = snapshot();
+    // Only the first time: after that the edges are where they were left. A step of its own, so it can be undone.
+    const trimmed = restored.fromLastTime ? null : trimSilentEnds(mix);
+    if (trimmed) settleHistory();
+    select(mix);
     showHistory();
+    if (trimmed) $('export-status').textContent = trimmed;
     if (restored.fromLastTime) $('export-status').textContent = 'Picked up where you left off.';
     requestAnimationFrame(() => requestAnimationFrame(() => api.painted(path)));
   } catch (error) {

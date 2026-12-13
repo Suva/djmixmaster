@@ -41,7 +41,7 @@ and curves in the code are block indexes unless a name says seconds.
 | `src/level.ts` | Combines the above; automatic target with headroom; bass correction |
 | `src/bands.ts` | How each stretch's energy divides over thirteen bands, measured during analysis |
 | `src/eq.ts` | A mix's corrective EQ: its filters, as Web Audio has them, and what it does to the loudness, worked out from the bands |
-| `src/gaps.ts` | Finds silences between sets |
+| `src/gaps.ts` | Finds silences: between sets, and at the ends of a recording, trimmed when it is first opened |
 | `src/tracks.ts` | The tracks in a mix: reading track lists, chapters, the list for YouTube |
 | `src/features.ts` | What the visuals of a video move to: spectrum, level and beats |
 | `src/visuals/shape.ts` | The shapes a video is made in: landscape, vertical, square |

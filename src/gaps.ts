@@ -15,10 +15,14 @@ const SILENCE_BELOW_LOUD_DB = 35;
 /** Shorter silences are part of the music: the pause before a drop, the end of a breakdown. */
 const MIN_GAP_SECONDS = 3;
 /** Sound shorter than this between two silences is noise in the gap, not a set. */
-const MIN_SOUND_SECONDS = 30;
+const MIN_SOUND_BLOCKS = Math.round(30 / HOP_SECONDS);
 
-/** Silences of a few seconds or more, given the K-weighted energy per 100 ms block. */
-export function findGaps(blocks: Float64Array): BlockRange[] {
+/**
+ * Silences of a few seconds or more, however short the sound between them,
+ * given the K-weighted energy per 100 ms block. Silence is measured against
+ * the loud parts of the recording, so the noise of an open line counts as it.
+ */
+function findSilences(blocks: Float64Array): BlockRange[] {
   const n = blocks.length;
   // Loudness over 400 ms, so that a single quiet block between two beats does not count.
   const level = new Float32Array(n);
@@ -34,7 +38,6 @@ export function findGaps(blocks: Float64Array): BlockRange[] {
 
   const gaps: BlockRange[] = [];
   const minGap = Math.round(MIN_GAP_SECONDS / HOP_SECONDS);
-  const minSound = Math.round(MIN_SOUND_SECONDS / HOP_SECONDS);
   for (let i = 0; i < n; ) {
     if (level[i] >= threshold) {
       i++;
@@ -42,15 +45,43 @@ export function findGaps(blocks: Float64Array): BlockRange[] {
     }
     let end = i;
     while (end < n && level[end] < threshold) end++;
-    if (end - i >= minGap) {
-      const previous = gaps[gaps.length - 1];
-      // A blip of sound between two silences belongs to the gap around it.
-      if (previous && i - previous.end < minSound) previous.end = end;
-      else gaps.push({ start: i, end });
-    }
+    if (end - i >= minGap) gaps.push({ start: i, end });
     i = end;
   }
   return gaps;
+}
+
+/** The gaps between sets: the silences, with any blip of sound between two of them taken in. */
+export function findGaps(blocks: Float64Array): BlockRange[] {
+  const gaps: BlockRange[] = [];
+  for (const silence of findSilences(blocks)) {
+    const previous = gaps[gaps.length - 1];
+    if (previous && silence.start - previous.end < MIN_SOUND_BLOCKS) previous.end = silence.end;
+    else gaps.push(silence);
+  }
+  return gaps;
+}
+
+/**
+ * The recording without the silence at its start and end. A short sound out
+ * there, such as a cable being plugged in, goes with it, but only when the
+ * silence between it and the music is longer than the sound: nobody asked for
+ * this cut, so a spoken intro and the pause after it are left alone.
+ */
+export function withoutSilentEnds(blocks: Float64Array): BlockRange {
+  const silences = findSilences(blocks);
+  const passes = (sound: number, silence: BlockRange) => sound < MIN_SOUND_BLOCKS && sound < silence.end - silence.start;
+  let start = 0;
+  for (const silence of silences) {
+    if (!passes(silence.start - start, silence)) break;
+    start = silence.end;
+  }
+  let end = blocks.length;
+  for (const silence of silences.reverse()) {
+    if (silence.start < start || !passes(end - silence.end, silence)) break;
+    end = silence.start;
+  }
+  return { start, end };
 }
 
 /** The parts of `range` that are not in any gap: the stretches with music in them. */
