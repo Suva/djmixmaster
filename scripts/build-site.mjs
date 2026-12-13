@@ -26,10 +26,8 @@ const escape = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').repla
 
 const release = newestRelease();
 const asset = (extension) => release?.assets.find((a) => a.name.endsWith(extension));
-// The Intel installer's name ends in -x64.dmg; the Apple Silicon one is the other .dmg (in older releases its name
-// has no -arm64 at the end).
+const mac = asset('-arm64.dmg');
 const macIntel = asset('-x64.dmg');
-const mac = release?.assets.find((a) => a.name.endsWith('.dmg') && a !== macIntel);
 const windows = asset('.exe');
 const linux = asset('.AppImage');
 
@@ -44,8 +42,6 @@ const values = {
   VERSION_LINE: version,
   MAC_URL: mac?.browser_download_url ?? releasesUrl,
   MAC_DETAIL: mac ? `Apple Silicon · ${megabytes(mac.size)}` : 'Apple Silicon',
-  MAC_INTEL_URL: macIntel?.browser_download_url ?? releasesUrl,
-  MAC_INTEL_DETAIL: macIntel ? `Intel · ${megabytes(macIntel.size)}` : 'Intel',
   WINDOWS_URL: windows?.browser_download_url ?? releasesUrl,
   WINDOWS_DETAIL: windows ? `64-bit · ${megabytes(windows.size)}` : '64-bit',
   LINUX_URL: linux?.browser_download_url ?? releasesUrl,
@@ -57,6 +53,17 @@ const values = {
   SPONSOR_URL: `https://github.com/sponsors/${repository.split('/')[0]}`,
   // The rest of the website, as the manual's pages link to it: beside them here; by its address in the copy the app carries.
   SITE: '../',
+};
+
+// The page is republished whenever it changes, not only after a release, so it offers the Intel installer only once
+// the newest release has one.
+const intelMac = {
+  MAC_INTEL_BUTTON: macIntel
+    ? `<a class="button" href="${escape(macIntel.browser_download_url)}">Download for Intel Mac<small>Intel · ${megabytes(macIntel.size)}</small></a>`
+    : '',
+  MAC_NEEDS: macIntel
+    ? 'Needs macOS 13 or later. There is one download for Macs with Apple Silicon (M1 or later) and one for Macs with an Intel processor.'
+    : 'Needs a Mac with Apple Silicon and macOS 13 or later.',
 };
 
 /** The little Markdown CHANGELOG.md uses: bold, code, and an escaped asterisk. */
@@ -136,7 +143,7 @@ if (existsSync(manualModule)) {
 // The pages link to the manual once there is one to link to.
 const manualLink = existsSync('_site/manual/index.html') ? '<a href="manual/">Manual</a>' : '';
 
-writeFileSync('_site/index.html', fill('index.html', { MANUAL_LINK: manualLink }));
+writeFileSync('_site/index.html', fill('index.html', { MANUAL_LINK: manualLink, ...intelMac }));
 writeFileSync('_site/changes.html', fill('changes.html', { CHANGES: changes(), MANUAL_LINK: manualLink }));
 writeFileSync('_site/privacy.html', fill('privacy.html', { MANUAL_LINK: manualLink }));
 for (const file of ['screenshot.png', 'icon.png', 'style.css']) copyFileSync(`site/${file}`, `_site/${file}`);

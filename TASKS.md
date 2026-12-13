@@ -83,8 +83,8 @@ Done when a player that reads cue sheets shows the tracks of an exported mix.
 
 ## Sharing the app
 
-The repository is public, under GPL-3.0-or-later, with installers for Apple
-Silicon Macs and for Windows. Neither is signed for distribution.
+The repository is public, under GPL-3.0-or-later, with installers for Macs
+(Apple Silicon and Intel), Windows and Linux. None is signed for distribution.
 
 ### Keep the website current — small, ongoing
 

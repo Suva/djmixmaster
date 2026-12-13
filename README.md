@@ -180,7 +180,7 @@ on macOS, a setup `.exe` on Windows.
 
 To publish a version, run `npm version minor` (or `patch`) and then
 `git push --follow-tags`. That updates the version number, tags it, and makes
-GitHub build both installers and publish them as a release (see
+GitHub build the installers and publish them as a release (see
 `.github/workflows/release.yml`).
 
 ### Development
