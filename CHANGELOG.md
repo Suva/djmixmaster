@@ -4,7 +4,7 @@ The changes in each release of DJ Mix Master that someone using it would
 notice. The website shows this list; changes that are not yet in a release
 are under "Not released yet" and appear there once they are.
 
-## Not released yet
+## 0.15.0 — 13 December 2026
 
 - **Silence at the start and end is trimmed when you open a recording** for
   the first time. Silence is judged against the music, so the line noise of
