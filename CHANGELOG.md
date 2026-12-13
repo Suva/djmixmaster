@@ -10,6 +10,8 @@ are under "Not released yet" and appear there once they are.
   the first time. Silence is judged against the music, so the line noise of
   an analogue recording counts as silence too. The file keeps it: undo, or
   drag the mix's edge, to have it back.
+- **A download for Intel Macs.** Macs with an Intel processor have an
+  installer of their own, beside the one for Apple Silicon.
 
 ## 0.14.0 — 20 November 2026
 

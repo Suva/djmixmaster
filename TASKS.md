@@ -83,8 +83,8 @@ Done when a player that reads cue sheets shows the tracks of an exported mix.
 
 ## Sharing the app
 
-The repository is public, under GPL-3.0-or-later, with installers for Apple
-Silicon Macs and for Windows. Neither is signed for distribution.
+The repository is public, under GPL-3.0-or-later, with installers for Macs
+(Apple Silicon and Intel), Windows and Linux. None is signed for distribution.
 
 ### Keep the website current — small, ongoing
 
@@ -95,14 +95,6 @@ https://dmm.clysuva.com/, republished after every release.
   the newest release either way and says when it is a pre-release.
 - Update the screenshot in `site/` when the window changes noticeably. See
   the AGENTS.md section on the website for how it is taken.
-
-### Intel and universal Mac builds — small
-
-The packaged app does not run on Intel Macs.
-
-- Build for `x64` or as a universal app.
-- The bundled ffmpeg has to match: `ffmpeg-static` installs one binary for
-  the machine it is installed on, so the other has to be fetched as well.
 
 ### A native ARM64 build for Windows — medium, needs an ARM machine to test
 
