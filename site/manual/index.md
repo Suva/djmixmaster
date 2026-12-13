@@ -7,7 +7,7 @@ DJ Mix Master masters recorded DJ mixes. Open a recording of a set or a whole ni
 ## In five steps
 
 1. **Open a recording.** Drop it on the window, or use Open recording…. See [Opening a recording](recording.md).
-2. **Mark the mixes.** The whole recording starts as one mix; drag its edges, or split it at the silences.
+2. **Mark the mixes.** The whole recording starts as one mix, without the silence at its ends; drag its edges, or split it at the silences.
 3. **Listen.** Press Space to play, and A to hear the recording as it was. See [Listening and levelling](levelling.md).
 4. **Adjust if needed.** The defaults suit most mixes.
 5. **Export** the sound, or a video. See [Exporting audio](export-audio.md) and [Exporting video](export-video.md).

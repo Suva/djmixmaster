@@ -45,8 +45,9 @@ Manual opens it in a window of its own, with a search, without a network.
    It is analysed once. A recording split into several files by the recorder
    opens as one when its parts are chosen together; a video of the set opens
    like a recording.
-2. **Mark the mix.** The whole recording starts out as one mix. Drag its edges
-   in, or press "Split at gaps" to cut a night apart at the silences.
+2. **Mark the mix.** The whole recording starts out as one mix, without any
+   silence at its start and end. Drag its edges in, or press "Split at gaps"
+   to cut a night apart at the silences.
 3. **Listen.** Press Space to play, and A to hear the recording as it was.
 4. **Adjust if needed.** The defaults work for most mixes.
 5. **Export** the sound, or a video of the mix moving to the music.

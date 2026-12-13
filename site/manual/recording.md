@@ -14,7 +14,9 @@ A video opens like any recording: its sound is what is mastered. Its picture can
 
 ## Mixes
 
-The whole recording starts out as one mix. A recording of a night usually holds several sets, so the timeline at the top shows the whole recording, and each mix as a green stretch on it.
+The whole recording starts out as one mix, without any silence of three seconds or more at its start and end. Silence is what is far quieter than the music (35 dB below its loud parts), so the noise of an analogue line counts too. The bar at the top says how much was trimmed. Undo brings it back, or drag the mix's edge out to have some of it. This is done only the first time a recording is opened.
+
+A recording of a night usually holds several sets, so the timeline at the top shows the whole recording, and each mix as a green stretch on it.
 
 ![The recording at the top, with two mixes marked, and the selected mix below](pictures/window-mastering.png)
 

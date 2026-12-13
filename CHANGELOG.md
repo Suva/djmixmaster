@@ -4,6 +4,13 @@ The changes in each release of DJ Mix Master that someone using it would
 notice. The website shows this list; changes that are not yet in a release
 are under "Not released yet" and appear there once they are.
 
+## Not released yet
+
+- **Silence at the start and end is trimmed when you open a recording** for
+  the first time. Silence is judged against the music, so the line noise of
+  an analogue recording counts as silence too. The file keeps it: undo, or
+  drag the mix's edge, to have it back.
+
 ## 0.14.0 — 20 November 2026
 
 - **Six new video templates**: Tunnel, Retrowave, Liquid chrome, Bass ring,
